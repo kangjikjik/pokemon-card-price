@@ -9,7 +9,12 @@ import {
   fetchCardDetailById,
 } from '@/lib/card-detail';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+
+// 빌드 시 미리 만들지 않고, 처음 방문될 때 렌더링 후 1시간 캐시(ISR)한다.
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,

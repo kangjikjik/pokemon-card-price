@@ -13,7 +13,7 @@ import { SetsTabs } from '@/components/sets-tabs';
 import { ScrollFab } from '@/components/scroll-fab';
 import { PokeballIcon } from '@/components/pokeball-icon';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 async function getSets(): Promise<SetData[]> {
   try {

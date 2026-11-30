@@ -7,7 +7,7 @@ import { FEATURED_SET_CODES } from '@/lib/constants';
 import { RarityBadge, TrendBadge, CardImage, RegionLabel } from '@/components/ui';
 import { getHomePageData } from '@/lib/home-cards';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
 
 async function getHomeData() {
   try {

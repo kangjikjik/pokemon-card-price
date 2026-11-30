@@ -15,7 +15,12 @@ import { SetCardsPriceTable } from '@/components/set-cards-price-table';
 import { fetchRecentPricesByCard } from '@/lib/fetch-recent-prices';
 import { fetchRecentBoxPricesBySet } from '@/lib/fetch-recent-box-prices';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600;
+
+// 빌드 시 미리 만들지 않고, 처음 방문될 때 렌더링 후 1시간 캐시(ISR)한다.
+export async function generateStaticParams() {
+  return [];
+}
 
 export default async function SetDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
