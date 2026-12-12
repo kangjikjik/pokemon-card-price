@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,9 @@ class KrSet:
 
 # featured 80 — 한국 발매일 최신순 (pokemoncard.co.kr 검증)
 KR_SETS: list[KrSet] = [
+    KrSet("MG8", "파동시커", "2026-12-23",
+          "/set-boxes/MG8.png",
+          "", "", 1500, 45000, 1004),
     KrSet("MG7", "스톰에메랄다", "2026-08-21",
           "/set-boxes/MG7.png",
           "BS2026005", "4b9ecd94-4ac4-4fb0-a93a-d7d8b0771ed1", 1500, 45000, 938),
@@ -276,6 +280,15 @@ KR_SETS: list[KrSet] = [
 KR_SETS_ALL: list[KrSet] = KR_SETS
 
 KR_BY_CODE: dict[str, KrSet] = {s.code: s for s in KR_SETS_ALL}
+
+
+
+def is_unreleased_kr(code: str) -> bool:
+    """한국 발매일 전이면 True. 그 전 거래는 예약·일본판이라 한국판 시세로 쓰지 않는다."""
+    meta = KR_BY_CODE.get(code)
+    today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
+    return bool(meta and meta.released_at > today)
+
 
 FEATURED_SET_CODES: list[str] = [s.code for s in KR_SETS]
 FEATURED_SET_COUNT = len(KR_SETS)

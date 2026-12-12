@@ -13,6 +13,14 @@ export type SetMsrp = {
 
 /** featured 79 — JP box는 공식·포켓몬센터 검증 */
 export const SET_MSRP: Record<string, SetMsrp> = {
+  MG8: {
+    packKR: 1500,
+    boxKR: 45000,
+    packJP: 200,
+    boxJP: 6000,
+    sourceKR: 'https://pokemoncard.co.kr/card/1004',
+    sourceJP: 'https://www.pokemon-card.com/ex/m7/',
+  },
   MG7: {
     packKR: 1500,
     boxKR: 45000,

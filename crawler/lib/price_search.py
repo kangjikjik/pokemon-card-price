@@ -163,6 +163,7 @@ QUANTITY_PATTERNS: list[re.Pattern[str]] = [
 MAX_SINGLE_LISTING_QTY = 20
 
 SET_CODE_ALIASES: dict[str, list[str]] = {
+    "MG8": ["MG8", "M7", "m7", "파동시커", "파동 시커"],
     "MG7": ["MG7", "M6", "m6", "스톰에메랄다", "스톰 에메랄다", "스톰에메랄드", "스톰 에메랄드", "스토에메랄da", "스토 에메랄da", "에메랄da"],
     "MG6": ["MG6", "M5", "m5", "어비스아이", "어비스 아이"],
     "MG5": ["MG5", "니힐제로", "니힐 제로"],
@@ -197,6 +198,7 @@ BOX_MARKETPLACE_ALIASES: dict[str, list[str]] = {
     "MG5": ["무니키스 제로", "무니키스제로"],
     "MG5a": ["닌자 스피너"],
     "MG6": ["어비스 아이"],
+    "MG8": ["파동 시커", "파동시커"],
     "MG7": ["스톰 에메랄다", "스톰에메랄다", "스톰에메랄드", "스톰 에메랄드", "스토에메랄da", "스토 에메랄da", "에메랄da"],
     "SV1S": ["스칼렛 ex", "스칼렛ex"],
     "SV1V": ["바이올렛 ex", "바이올렛ex"],
@@ -748,7 +750,11 @@ def name_matches_spaced_title(title: str, name: str) -> bool:
         start = match.start()
         if start > 0 and _is_hangul_char(title_l[start - 1]):
             continue
-        if _hangul_tail_allowed(title_l[match.end() :].lstrip()):
+        rest = title_l[match.end() :].lstrip()
+        # 메가루카리오Z ex 매물은 메가루카리오 ex 가 아니다 (파동시커)
+        if re.match(r"z(?:\s|ex|$)", rest):
+            continue
+        if _hangul_tail_allowed(rest):
             return True
     return False
 

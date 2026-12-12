@@ -1,5 +1,6 @@
 /** featured 세트 짧은 한글명 — crawler/seeds/kr_sets.py 와 동기화 */
 export const SET_SHORT_NAMES: Record<string, string> = {
+  MG8: '파동시커',
   MG6: '어비스아이',
   MG5a: '닌자스피너',
   MG5: '니힐제로',

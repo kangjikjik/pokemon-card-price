@@ -90,7 +90,7 @@ from lib.price_history import (  # noqa: E402
     snapshot_day,
 )
 
-from kr_sets import KR_BY_CODE, KR_SETS  # noqa: E402
+from kr_sets import KR_BY_CODE, KR_SETS, is_unreleased_kr  # noqa: E402
 
 from utils.db import get_supabase  # noqa: E402
 
@@ -627,6 +627,12 @@ def main() -> None:
         name = meta.name_kr if meta else code
 
         print(f"\n[{code}] {name}")
+
+        if region == "KR" and is_unreleased_kr(code):
+
+            print("  => 한국 발매 전 (스킵)")
+
+            continue
 
         price, count, source = crawl_set_box(code, region)
 

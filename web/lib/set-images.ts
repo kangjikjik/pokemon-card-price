@@ -4,6 +4,7 @@ export const PRM_MISC_CARD_IMAGE =
 
 /** 확장팩 박스 — 한국 공식 박스만 (crawler/seeds/kr_sets.py 와 동기화) */
 export const SET_BOX_IMAGES: Record<string, string> = {
+  MG8: '/set-boxes/MG8.png',
   MG7: '/set-boxes/MG7.png',
   MG6: '/set-boxes/MG6.png',
   MG5a: '/set-boxes/MG5a.png',

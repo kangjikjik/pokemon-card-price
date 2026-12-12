@@ -44,7 +44,7 @@ from lib.trade_reconcile import (  # noqa: E402
     outlier_detail_ids_to_drop,
 )
 from lib.trade_sources import BUNJANG_NONE, BUNJANG_NONE_NO_DETAIL  # noqa: E402
-from kr_sets import KR_BY_CODE  # noqa: E402
+from kr_sets import KR_BY_CODE, is_unreleased_kr  # noqa: E402
 from lib.rarity_rank import is_displayable_rarity  # noqa: E402
 from lib.trainer_item_cards import is_trainer_or_item_card  # noqa: E402
 from utils.db import get_supabase  # noqa: E402
@@ -179,6 +179,9 @@ def main() -> None:
     if not set_code:
         print("사용법: python crawl_set_prices.py --set MG6 [--apply]")
         sys.exit(1)
+    if is_unreleased_kr(set_code):
+        print(f"=== {set_code} — 한국 발매 전 (KR 시세 스킵) ===")
+        return
 
     row = sb.table("card_sets").select("id,set_code,name_kr").eq("set_code", set_code).execute().data
     if not row:

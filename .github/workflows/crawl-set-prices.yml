@@ -1,0 +1,52 @@
+# 세트 하나의 시세를 처음부터(최근 180일) 수집 — 새 세트를 추가한 뒤 한 번 실행
+# 그 다음부터는 daily-prices.yml 이 4일마다 새 거래를 이어서 모은다.
+# 한국 발매 전인 세트는 일본판만 수집된다.
+#
+# GitHub → Actions → Crawl one set → Run workflow → 세트 코드 입력 (예: MG8)
+
+name: Crawl one set
+
+on:
+  workflow_dispatch:
+    inputs:
+      set_code:
+        description: "세트 코드 (예: MG8)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# 정기 수집과 동시에 같은 시세를 고치지 않도록 순서대로 실행한다
+concurrency:
+  group: daily-price-crawl
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      EXCHANGE_RATE_API_KEY: ${{ secrets.EXCHANGE_RATE_API_KEY }}
+      SET_CODE: ${{ inputs.set_code }}
+    defaults:
+      run:
+        working-directory: crawler/seeds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r ../requirements.txt
+      - name: Check set code
+        run: python -c "import os, sys; from kr_sets import KR_BY_CODE; c = os.environ['SET_CODE']; sys.exit(None if c in KR_BY_CODE else f'없는 세트 코드 - {c}')"
+      - name: KR cards
+        run: python crawl_set_prices.py --set "$SET_CODE" --apply
+      - name: JP cards
+        run: python crawl_set_prices_jp.py --set "$SET_CODE" --apply
+      - name: KR box
+        run: python crawl_box_prices.py --set "$SET_CODE" --apply
+      - name: JP box
+        run: python crawl_box_prices.py --set "$SET_CODE" --region JP --apply

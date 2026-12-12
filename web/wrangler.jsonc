@@ -13,6 +13,10 @@
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
       "bucket_name": "cardory-cache"
+    },
+    {
+      "binding": "CARD_IMAGES_BUCKET",
+      "bucket_name": "cardory-images"
     }
   ],
   "services": [
