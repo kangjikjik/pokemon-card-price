@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -42,6 +43,18 @@ _STATUS_TO_LEGACY = {
     "DELETED": "2",
     "SOLD_OUT": "3",
 }
+
+
+# 번개장터가 접속을 거절했을 때의 종료 코드. 배치는 이 값이면 남은 세트도 멈춘다.
+BLOCKED_EXIT_CODE = 3
+_blocked = threading.Event()
+
+
+class BunjangBlocked(SystemExit):
+    """접속 거절(403·429). 빈 결과로 저장하면 '거래 없음'으로 남으므로 바로 끝낸다."""
+
+    def __init__(self) -> None:
+        super().__init__(BLOCKED_EXIT_CODE)
 
 
 # ──────────────────────────────────────────────────
@@ -136,8 +149,18 @@ def fetch_bunjang_items(
     seen: set[str] = set()
     cursor: str | None = None
     for _ in range(SEARCH_MAX_PAGES):
+        if _blocked.is_set():
+            raise BunjangBlocked()
         try:
             batch, cursor = _fetch_search_page(keyword, cursor, timeout)
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 429):
+                if not _blocked.is_set():
+                    _blocked.set()
+                    print(f"[번개] 접속 거절 HTTP {e.code} — 수집을 멈춥니다. 시세는 저장하지 않습니다.")
+                raise BunjangBlocked() from e
+            print(f"[번개] {keyword[:30]!r} 오류: {e}")
+            break
         except Exception as e:
             print(f"[번개] {keyword[:30]!r} 오류: {e}")
             break

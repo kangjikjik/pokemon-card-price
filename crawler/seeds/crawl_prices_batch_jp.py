@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.stdout.reconfigure(encoding="utf-8")
 
 from kr_sets import KR_SETS  # noqa: E402
+from lib.bunjang_card_price import BLOCKED_EXIT_CODE  # noqa: E402
 from lib.crawl_incremental import (  # noqa: E402
     exit_if_caught_up,
     forward_incremental_flags,
@@ -127,6 +128,9 @@ def main() -> None:
         rc = run_set(code, apply=apply, quiet=quiet, days=incr)
         if rc != 0:
             failed.append(code)
+            if rc == BLOCKED_EXIT_CODE:
+                print("\n번개장터 접속 거절 — 남은 세트를 건너뜁니다.")
+                break
             if run_all:
                 print(f"\n[경고] JP {code} 실패 — 다음 세트 계속 진행")
             else:

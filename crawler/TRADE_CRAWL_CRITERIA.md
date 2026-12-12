@@ -181,6 +181,8 @@
 - 집계 구간은 지난 홈 갱신 다음날부터 오늘까지다. 그 구간에 조회가 없으면 현재 홈 순서를 유지한다. 기록이 전혀 없으면 `web/lib/constants.ts`의 폴백 목록을 보여 준다.
 - 코드: `crawler/seeds/update_home_highlights.py`. 조회 저장은 `card_view_days`, `set_view_days`, 홈 순서는 `home_highlights`.
 
+- 번개장터가 접속을 거절하면(HTTP 403·429) 수집을 바로 멈추고 작업을 실패로 끝낸다. 시세와 마지막 크롤일은 저장하지 않으므로, 접속이 풀린 뒤 catch-up이 빠진 날을 채운다. 코드: `lib/bunjang_card_price.BunjangBlocked`.
+
 ## 16. 스페셜·기념 세트 (CEL / CEL30 / CEL25PK)
 
 ### 16.1 싱글 카드 검색

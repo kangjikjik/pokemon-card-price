@@ -27,6 +27,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 from lib.rarity_rank import is_displayable_rarity  # noqa: E402
 from kr_sets import KR_SETS  # noqa: E402
+from lib.bunjang_card_price import BLOCKED_EXIT_CODE  # noqa: E402
 from lib.crawl_incremental import (  # noqa: E402
     exit_if_caught_up,
     get_incremental_days,
@@ -184,6 +185,9 @@ def main() -> None:
         rc = run_set(code, apply=apply, thorough=thorough, quiet=quiet, days=incr)
         if rc != 0:
             failed.append(code)
+            if rc == BLOCKED_EXIT_CODE:
+                print("\n번개장터 접속 거절 — 남은 세트를 건너뜁니다.")
+                break
 
     if apply and not single_set and "--all" not in sys.argv:
         state = load_state()
