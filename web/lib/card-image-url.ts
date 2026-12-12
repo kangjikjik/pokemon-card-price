@@ -5,7 +5,7 @@ const OFFICIAL_CARD_IMAGE_HOST = 'cards.image.pokemonkorea.co.kr';
  * Without the size query, the CDN can return 415 for direct image requests.
  */
 export function normalizeCardImageUrl(imageUrl?: string): string | undefined {
-  if (!imageUrl || !imageUrl.includes(OFFICIAL_CARD_IMAGE_HOST)) {
+  if (!imageUrl || !imageUrl.startsWith(`https://${OFFICIAL_CARD_IMAGE_HOST}/`)) {
     return imageUrl;
   }
 

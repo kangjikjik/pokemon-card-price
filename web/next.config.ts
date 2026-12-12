@@ -25,6 +25,7 @@ const SECURITY_HEADERS = [
       // 이미지: 허용 도메인
       [
         "img-src 'self' data: blob:",
+        "https://img.cardory.cc",
         "https://www.pokemon-card.com",
         "https://cdn.collectory.cc",
         "https://images.pokemontcg.io",
