@@ -23,6 +23,8 @@ export async function buildLatestKrPriceMap(
         .gt('price_krw', 0)
         .or(DETAIL_SOURCE_OR)
         .order('fetched_at', { ascending: false })
+        // 날짜가 같거나 빈 행이 많아, id로 순서를 고정해야 페이지를 나눌 때 빠지지 않는다.
+        .order('id', { ascending: false })
         .range(offset, offset + 999);
       if (error) throw error;
       const pageRows = data || [];

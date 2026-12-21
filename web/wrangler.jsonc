@@ -40,7 +40,9 @@
     }
   ],
   "observability": {
-    "enabled": true
+    "enabled": true,
+    // 무료 한도(하루 0.5GB)를 넘지 않도록 절반만 저장한다.
+    "head_sampling_rate": 0.5
   },
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://cardory.cc",
