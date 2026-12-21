@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 
 @dataclass(frozen=True)
@@ -21,13 +21,14 @@ class KrSet:
     msrp_pack_kr: int = 0
     msrp_box_kr: int = 0
     pokemoncard_page: int = 0
+    presale_at: str = ""  # 카드샵 선행 발매일 (정식 발매보다 먼저 팔 때만)
 
 
 # featured 80 — 한국 발매일 최신순 (pokemoncard.co.kr 검증)
 KR_SETS: list[KrSet] = [
     KrSet("MG8", "파동시커", "2026-12-23",
           "/set-boxes/MG8.png",
-          "", "", 1500, 45000, 1004),
+          "", "", 1500, 45000, 1004, presale_at="2026-12-18"),
     KrSet("MG7", "스톰에메랄다", "2026-08-21",
           "/set-boxes/MG7.png",
           "BS2026005", "4b9ecd94-4ac4-4fb0-a93a-d7d8b0771ed1", 1500, 45000, 938),
@@ -283,11 +284,23 @@ KR_BY_CODE: dict[str, KrSet] = {s.code: s for s in KR_SETS_ALL}
 
 
 
-def is_unreleased_kr(code: str) -> bool:
-    """한국 발매일 전이면 True. 그 전 거래는 예약·일본판이라 한국판 시세로 쓰지 않는다."""
+def kr_crawl_days(code: str, days: list[date] | None) -> list[date] | None:
+    """한국판 수집 일자에서 판매 시작 전 날짜를 뺀다. 그 전 거래는 예약·일본판이다.
+
+    판매 시작 전이면 [] (수집할 날 없음). 제한이 필요 없으면 days 그대로.
+    """
     meta = KR_BY_CODE.get(code)
-    today = datetime.now(timezone(timedelta(hours=9))).date().isoformat()
-    return bool(meta and meta.released_at > today)
+    if not meta:
+        return days
+    start = date.fromisoformat(meta.presale_at or meta.released_at)
+    today = datetime.now(timezone(timedelta(hours=9))).date()
+    if start > today:
+        return []
+    if days is not None:
+        return [d for d in days if d >= start]
+    if meta.presale_at:
+        return [start + timedelta(days=i) for i in range((today - start).days + 1)]
+    return None
 
 
 FEATURED_SET_CODES: list[str] = [s.code for s in KR_SETS]

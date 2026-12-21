@@ -44,7 +44,7 @@ from lib.trade_reconcile import (  # noqa: E402
     outlier_detail_ids_to_drop,
 )
 from lib.trade_sources import BUNJANG_NONE, BUNJANG_NONE_NO_DETAIL  # noqa: E402
-from kr_sets import KR_BY_CODE, is_unreleased_kr  # noqa: E402
+from kr_sets import KR_BY_CODE, kr_crawl_days  # noqa: E402
 from lib.rarity_rank import is_displayable_rarity  # noqa: E402
 from lib.trainer_item_cards import is_trainer_or_item_card  # noqa: E402
 from utils.db import get_supabase  # noqa: E402
@@ -67,7 +67,7 @@ from lib.crawl_incremental import (  # noqa: E402
 INCREMENTAL_DAYS = get_incremental_days(sys.argv, sb)
 DAILY_INCREMENTAL = is_incremental_mode(INCREMENTAL_DAYS)
 SNAPSHOT_DAY = snapshot_day(INCREMENTAL_DAYS)
-WORKERS = 16
+WORKERS = int(os.getenv("CRAWL_WORKERS") or "16")
 
 
 def _append_bunjang_rows(
@@ -171,6 +171,7 @@ def crawl_card(
 
 
 def main() -> None:
+    global INCREMENTAL_DAYS, DAILY_INCREMENTAL, SNAPSHOT_DAY
     if not QUIET and INCREMENTAL_DAYS is not None:
         print_incremental_banner(INCREMENTAL_DAYS, last_crawl=read_last_crawl_kst(sb))
     exit_if_caught_up(INCREMENTAL_DAYS, last_crawl=read_last_crawl_kst(sb))
@@ -179,9 +180,12 @@ def main() -> None:
     if not set_code:
         print("사용법: python crawl_set_prices.py --set MG6 [--apply]")
         sys.exit(1)
-    if is_unreleased_kr(set_code):
-        print(f"=== {set_code} — 한국 발매 전 (KR 시세 스킵) ===")
+    INCREMENTAL_DAYS = kr_crawl_days(set_code, INCREMENTAL_DAYS)
+    if INCREMENTAL_DAYS == []:
+        print(f"=== {set_code} — 한국 판매 전 (KR 시세 스킵) ===")
         return
+    DAILY_INCREMENTAL = is_incremental_mode(INCREMENTAL_DAYS)
+    SNAPSHOT_DAY = snapshot_day(INCREMENTAL_DAYS)
 
     row = sb.table("card_sets").select("id,set_code,name_kr").eq("set_code", set_code).execute().data
     if not row:

@@ -90,7 +90,7 @@ from lib.price_history import (  # noqa: E402
     snapshot_day,
 )
 
-from kr_sets import KR_BY_CODE, KR_SETS, is_unreleased_kr  # noqa: E402
+from kr_sets import KR_BY_CODE, KR_SETS, kr_crawl_days  # noqa: E402
 
 from utils.db import get_supabase  # noqa: E402
 
@@ -574,6 +574,11 @@ def crawl_set_box(set_code: str, region: str, rate: float = 9.5) -> tuple[int, i
 
 
 def main() -> None:
+
+    global INCREMENTAL_DAYS, DAILY_INCREMENTAL, SNAPSHOT_DAY
+
+    requested_days = INCREMENTAL_DAYS
+
     if not QUIET and INCREMENTAL_DAYS is not None:
         print_incremental_banner(INCREMENTAL_DAYS, last_crawl=read_last_crawl_kst(sb))
     exit_if_caught_up(INCREMENTAL_DAYS, last_crawl=read_last_crawl_kst(sb))
@@ -628,11 +633,17 @@ def main() -> None:
 
         print(f"\n[{code}] {name}")
 
-        if region == "KR" and is_unreleased_kr(code):
+        INCREMENTAL_DAYS = kr_crawl_days(code, requested_days) if region == "KR" else requested_days
 
-            print("  => 한국 발매 전 (스킵)")
+        if INCREMENTAL_DAYS == []:
+
+            print("  => 한국 판매 전 (스킵)")
 
             continue
+
+        DAILY_INCREMENTAL = is_incremental_mode(INCREMENTAL_DAYS)
+
+        SNAPSHOT_DAY = snapshot_day(INCREMENTAL_DAYS)
 
         price, count, source = crawl_set_box(code, region)
 

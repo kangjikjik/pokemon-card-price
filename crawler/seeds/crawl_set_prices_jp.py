@@ -65,7 +65,7 @@ from lib.crawl_incremental import (  # noqa: E402
 INCREMENTAL_DAYS = get_incremental_days(sys.argv, sb)
 DAILY_INCREMENTAL = is_incremental_mode(INCREMENTAL_DAYS)
 SNAPSHOT_DAY = snapshot_day(INCREMENTAL_DAYS)
-WORKERS = 16          # 번개장터 병렬
+WORKERS = int(os.getenv("CRAWL_WORKERS") or "16")          # 번개장터 병렬
 
 
 def get_arg(flag: str, default: str = "") -> str:
