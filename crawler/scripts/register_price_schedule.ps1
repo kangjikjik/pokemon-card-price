@@ -1,24 +1,23 @@
-# 로컬 시세 크롤을 4일마다 자정(KST)에 등록하는 스크립트.
-# 이 파일을 실행하기 전에는 이 PC 예약은 등록되지 않는다. GitHub Actions 4일 예약은 켜 둔다.
-# 간격: TRADE_CRAWL_CRITERIA.md §15 (4일, catch-up으로 빈 날 보충)
+﻿# 이 PC에 시세 크롤 예약을 등록한다. 4일마다 저녁 8시 (TRADE_CRAWL_CRITERIA.md §15).
+# 그 시각에 PC가 꺼져 있었으면 다음에 켜고 로그인했을 때 시작한다.
+# GitHub Actions는 번개장터가 접속을 거절해서 쓰지 않는다.
 
 param(
-    [string]$At = "00:00",
+    [string]$At = "20:00",
     [string]$TaskName = "PokemonCardPrice-DailyBatch"
 )
 
+$ErrorActionPreference = "Stop"
 $Script = Join-Path $PSScriptRoot "run_daily_price_batch.ps1"
-$Argument = '-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $Script
-$Action = New-ScheduledTaskAction -Execute "powershell.exe" `
-    -Argument $Argument
+$Argument = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}"' -f $Script
+$Action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument $Argument
 $Trigger = New-ScheduledTaskTrigger -Daily -DaysInterval 4 -At $At
 $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 8)
+    -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
+    -ExecutionTimeLimit (New-TimeSpan -Hours 8)
 
 Register-ScheduledTask -TaskName $TaskName -Action $Action -Trigger $Trigger `
-    -Settings $Settings -Description "Pokemon prices - every 4 days KR/JP cards+promo+box crawl" -Force
+    -Settings $Settings -Description "카도리 시세 크롤 - 4일마다" -Force | Out-Null
 
-Write-Host "Registered: $TaskName at $At every 4 days"
-Write-Host "Inspect: Get-ScheduledTask -TaskName $TaskName"
-Write-Host ('Remove: Unregister-ScheduledTask -TaskName {0} -Confirm:$false' -f $TaskName)
-Write-Host "GitHub Actions schedule is still off. This script only registers a local task when run."
+Write-Host "등록됨: $TaskName, 4일마다 $At"
+Write-Host "끄기: Disable-ScheduledTask -TaskName $TaskName"

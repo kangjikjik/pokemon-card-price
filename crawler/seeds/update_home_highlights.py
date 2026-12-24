@@ -6,6 +6,7 @@
 
   python update_home_highlights.py
   python update_home_highlights.py --apply
+  python update_home_highlights.py --apply --crawl-day 2026-12-24   # 마지막 크롤일을 이 날짜로 저장
 """
 from __future__ import annotations
 
@@ -20,6 +21,12 @@ from lib.crawl_incremental import CRAWL_KST_KIND, kst_today, mark_crawl_kst_comp
 from utils.db import get_supabase  # noqa: E402
 
 APPLY = "--apply" in sys.argv
+# 어제까지만 모은 실행은 마지막 크롤일도 어제로 남겨야 오늘 거래가 빠지지 않는다.
+CRAWL_DAY = (
+    date.fromisoformat(sys.argv[sys.argv.index("--crawl-day") + 1])
+    if "--crawl-day" in sys.argv
+    else None
+)
 PAGE = 1000
 TRENDING_SLOTS = 4
 SET_SLOTS = 4
@@ -202,8 +209,9 @@ def _finish(sb) -> int:
     if not APPLY:
         print("저장하지 않았습니다. 반영하려면 --apply")
         return 0
-    mark_crawl_kst_complete(sb=sb)
-    print(f"마지막 크롤일 {kst_today().isoformat()} 저장")
+    day = CRAWL_DAY or kst_today()
+    mark_crawl_kst_complete(day, sb=sb)
+    print(f"마지막 크롤일 {day.isoformat()} 저장")
     return 0
 
 
