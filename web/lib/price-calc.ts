@@ -172,6 +172,14 @@ export function averageTradeDetailPrice(prices: PriceRecord[]): number {
   return roundDisplayPrice(raw);
 }
 
+/**
+ * 거래 내역에 남은 판매완료·호가의 중앙값. 박스 시세에 쓴다.
+ * 박스는 거래가 적어, 묶음 판매나 높은 호가 하나에도 평균이 크게 흔들린다.
+ */
+export function medianTradeDetailPrice(prices: PriceRecord[]): number {
+  return roundDisplayPrice(median(dedupedTradeDetails(prices).map((row) => row.price_krw)));
+}
+
 /** 거래 내역에 남은 가격의 최저·최고. 날짜로 자르지 않는다. */
 export function tradeDetailBounds(prices: PriceRecord[]): { min: number; max: number } {
   const rows = dedupedTradeDetails(prices);

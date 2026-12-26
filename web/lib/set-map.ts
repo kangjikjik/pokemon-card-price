@@ -2,7 +2,7 @@ import type { SetData } from '@/lib/data';
 import { getSetBoxImageUrl } from '@/lib/set-images';
 import { getSetShortName } from '@/lib/set-names';
 import { getSetMsrp } from '@/lib/set-msrp';
-import { calcRepresentativePrice } from '@/lib/price-calc';
+import { medianTradeDetailPrice } from '@/lib/price-calc';
 
 const SET_COLORS: Record<string, string> = {
   SV2a: 'from-green-500 to-emerald-700',
@@ -27,9 +27,9 @@ export function mapRawSet(raw: {
   const code = raw.set_code || '';
   const msrp = getSetMsrp(code);
 
-  // 저장된 박스 거래 내역의 평균 (calcRepresentativePrice)
-  const boxPriceKR = calcRepresentativePrice(prices.filter(p => p.region === 'KR')).price;
-  const boxPriceJP = calcRepresentativePrice(prices.filter(p => p.region === 'JP')).price;
+  // 저장된 박스 거래 내역의 중앙값
+  const boxPriceKR = medianTradeDetailPrice(prices.filter(p => p.region === 'KR'));
+  const boxPriceJP = medianTradeDetailPrice(prices.filter(p => p.region === 'JP'));
 
   return {
     id: String(raw.id),

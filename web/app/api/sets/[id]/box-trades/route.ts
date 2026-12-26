@@ -87,6 +87,8 @@ export async function GET(
       .gt('price_krw', 0)
       .or('source.like.bunjang:sold:%,source.like.bunjang:listing:%,source.like.bunjang-jp:sold:%,source.like.bunjang-jp:listing:%')
       .order('fetched_at', { ascending: false })
+      // 날짜가 빈 행이 많아 id로 순서를 고정한다. 시세 계산(fetch-recent-box-prices)과 같은 행을 보여 준다.
+      .order('id', { ascending: false })
       .limit(30);
 
     const parsed: BoxTradeRecord[] = (data || [])

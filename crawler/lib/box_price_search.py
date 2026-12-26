@@ -5,6 +5,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from statistics import median
 
 from lib.trade_sources import SOLD_MAX_AGE_DAYS
 from lib.price_search import (
@@ -30,7 +31,21 @@ RARITY_MARKERS = [
     "BRG", "BGS", "CGC", "PSA",
 ]
 BUNDLE_BOX_KEYWORDS = ["일괄", "묶음", "통판", "대량", "2종", "3종", "4종", "5종", "6종", "7종", "8종"]
-MULTI_SET_BOX_RE = re.compile(r"(\d{1,2})\s*(?:박스|box|BOX)", re.I)
+# 같은 박스를 여러 개 묶어 파는 표기. 총액을 개수로 나눠 1박스 가격으로 본다.
+# "151 박스"의 151처럼 세 자리 이상 숫자는 개수로 읽지 않는다.
+BOX_QTY_RES = [
+    re.compile(r"(?<!\d)(\d{1,2})\s*(?:박스|box)(?!\s*당)", re.I),  # 2박스, 2BOX
+    re.compile(r"(?:박스|box)\s*[x×*]\s*(\d{1,2})(?!\d)", re.I),  # 박스 x2
+    re.compile(r"(?:박스|box)\s*(\d{1,2})\s*$", re.I),  # 박스 2
+    # 박스 2개. "팩 5개 증정", "30개입", "2개봉"은 박스 개수가 아니다.
+    re.compile(r"(?<!\d)(?<!팩)(?<!팩\s)(?<!카드)(?<!카드\s)(\d{1,2})\s*개(?![입봉월국당])"),
+]
+KOREAN_BOX_QTY_RE = re.compile(r"(?<![가-힣])(두|세|네|다섯)\s*(?:박스|box|개(?![입봉월국당]))", re.I)
+KOREAN_NUMBERS = {"두": 2, "세": 3, "네": 4, "다섯": 5}
+# 가격이 이미 1박스 값이라고 밝힌 글, 또는 남은 수량을 적은 글은 나누지 않는다.
+UNIT_PRICE_RE = re.compile(r"개당|박스당|박스\s당|(?<![가-힣])각(?![가-힣])|재고|남음|남았|보유|(?:박스|개)\s*있")
+EXPLICIT_ONE_BOX_RE = re.compile(r"(?<!\d)1\s*(?:박스|box)", re.I)
+MAX_BOX_QTY = 30
 
 # 번개장터 status: 0=판매중, 1=예약중, 3=판매완료
 BUNJANG_STATUS_SOLD = frozenset({"3", 3})
@@ -313,14 +328,23 @@ def _is_bundle_box_listing(title: str, set_name_kr: str, set_code: str) -> bool:
     return False
 
 
+def parse_box_quantity(title: str) -> int:
+    """제목에 적힌 박스 개수. 표기가 없으면 1."""
+    # "1박스 48500원, 6박스 있어요"는 1박스 가격이다.
+    if UNIT_PRICE_RE.search(title) or EXPLICIT_ONE_BOX_RE.search(title):
+        return 1
+    quantities = [int(m.group(1)) for r in BOX_QTY_RES for m in r.finditer(title)]
+    quantities += [KOREAN_NUMBERS[m.group(1)] for m in KOREAN_BOX_QTY_RE.finditer(title)]
+    return max((q for q in quantities if 2 <= q <= MAX_BOX_QTY), default=1)
+
+
 def _box_unit_price(total_price: int, title: str) -> int | None:
-    m = MULTI_SET_BOX_RE.search(title)
-    if m:
-        qty = int(m.group(1))
-        if 2 <= qty <= 30:
-            unit = total_price // qty
-            return unit if unit >= 3000 else None
-    return total_price
+    qty = parse_box_quantity(title)
+    if qty == 1:
+        # "카톤"만 적으면 몇 박스가 들었는지 알 수 없다. "카톤(30박스)"는 나눌 수 있다.
+        return None if "카톤" in title else total_price
+    unit = total_price // qty
+    return unit if unit >= 3000 else None
 
 
 def box_price_bounds(msrp_box_kr: int, msrp_pack_kr: int = 0) -> tuple[int, int]:
@@ -512,7 +536,7 @@ def resolve_bunjang_box_price(
     listing_prices: list[int] | None = None,
     max_sold_age_days: int = SOLD_MAX_AGE_DAYS,
 ) -> tuple[int, int, str]:
-    """최근 거래완료와 판매중 호가를 함께 평균한다."""
+    """최근 거래완료와 판매중 호가를 합친 중앙값."""
     if listing_quotes is None:
         listing_quotes = [
             VerifiedBoxQuote(price=p, updated_at=0, pid="")
@@ -553,7 +577,7 @@ def resolve_bunjang_box_price(
     tier = "sold+listing" if recent_sold and listing_vals else (
         "sold" if recent_sold else "listing"
     )
-    return round(sum(values) / len(values)), len(values), tier
+    return round(median(values)), len(values), tier
 
 
 # ── 일본판 박스 ──────────────────────────────────────────────
