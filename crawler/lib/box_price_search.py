@@ -181,7 +181,26 @@ def _matches_set_token(t: str, variant: str) -> bool:
     return v in t
 
 
+# "소드&실드"는 시리즈 이름이라 이 시대의 모든 상품 제목에 들어간다.
+SWORD_SHIELD_SERIES_RE = re.compile(r"소드\s*(?:[&＆/,·+]|앤|and)?\s*실드", re.I)
+# 이름이 겹치는 다른 상품 (예: 유희왕 25주년, 25주년 기념 LP)
+OTHER_PRODUCT_RE = re.compile(r"유희왕|(?<![A-Za-z])LP(?![A-Za-z])", re.I)
+# 북미판·영문판은 일본판이 아니다. ETB(엘리트 트레이너 박스)는 북미 상품이다.
+ENGLISH_BOX_RE = re.compile(r"북미|영판|영문|미국판|엘리트\s*트레이너|(?<![A-Za-z])ETB(?![A-Za-z])", re.I)
+POKEMON_RE = re.compile(r"포켓몬|포켓\s몬|pokemon|pok[eé]mon", re.I)
+
+
+def _matches_sword_or_shield(title: str, name: str) -> bool:
+    """소드(S1W)·실드(S1H) 세트. 이름이 짧아 '에피소드', '세븐소드' 같은 다른 상품이 섞인다."""
+    if not POKEMON_RE.search(title) or re.search(r"덱|데크", title):
+        return False
+    rest = SWORD_SHIELD_SERIES_RE.sub(" ", title)
+    return bool(re.search(rf"(?<![가-힣]){name}(?![가-힣])", rest))
+
+
 def _title_matches_set(title: str, set_name_kr: str, set_code: str) -> bool:
+    if set_code.upper() in ("S1W", "S1H"):
+        return _matches_sword_or_shield(title, set_name_kr)
     t = _norm(title)
     if set_code.upper() == "SV2A" and "포켓몬카드151" not in t:
         return False
@@ -286,7 +305,7 @@ def _is_box_listing(
     msrp_box_kr: int = 0,
     msrp_pack_kr: int = 0,
 ) -> bool:
-    if "박스폰" in title:
+    if "박스폰" in title or OTHER_PRODUCT_RE.search(title):
         return False
     if _has_box_marker(title):
         return True
@@ -677,7 +696,7 @@ def is_jp_box_listing(
         return False
     if _is_buy_listing(title):
         return False
-    if _is_korean_box(title):
+    if _is_korean_box(title) or ENGLISH_BOX_RE.search(title) or OTHER_PRODUCT_RE.search(title):
         return False
     if not _title_matches_set(title, set_name_kr, set_code):
         return False
