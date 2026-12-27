@@ -1,9 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getSupabaseServer } from '@/lib/supabase';
 import { MOCK_SETS, MOCK_CARDS } from '@/lib/data';
-import { FEATURED_SET_CODES, isViewableSetCode } from '@/lib/constants';
+import { FEATURED_SET_CODES } from '@/lib/constants';
 import { mapRawSet } from '@/lib/set-map';
 import { SetPackImage } from '@/components/set-pack-image';
 import { SetBoxPriceRows } from '@/components/set-box-price';
@@ -13,13 +14,22 @@ import { ScrollRestore } from '@/components/scroll-restore';
 import { compareCardsByRarity, isDisplayableRarity } from '@/lib/rarity';
 import { SetCardsPriceTable } from '@/components/set-cards-price-table';
 import { fetchRecentPricesByCard } from '@/lib/fetch-recent-prices';
-import { fetchRecentBoxPricesBySet } from '@/lib/fetch-recent-box-prices';
+import { buildSetMetadata, fetchSetDetailById } from '@/lib/set-detail';
 
 export const revalidate = 3600;
 
 // 빌드 시 미리 만들지 않고, 처음 방문될 때 렌더링 후 1시간 캐시(ISR)한다.
 export async function generateStaticParams() {
   return [];
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    return buildSetMetadata(await fetchSetDetailById(parseInt(id)));
+  } catch {
+    return { title: '세트 시세' };
+  }
 }
 
 export default async function SetDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,12 +52,8 @@ export default async function SetDetailPage({ params }: { params: Promise<{ id: 
     if (isNaN(numericId)) throw new Error('non-numeric');
     const supabase = getSupabaseServer();
 
-    const [setResult, cardsResult] = await Promise.all([
-      supabase
-        .from('card_sets')
-        .select(`id, set_code, name_kr, name_jp, name_en, released_at, image_url`)
-        .eq('id', numericId)
-        .single(),
+    const [setDetail, cardsResult] = await Promise.all([
+      fetchSetDetailById(numericId),
       supabase
         .from('cards')
         .select(`id, name_kr, name_jp, name_en, rarity, rarity_rank, image_url, image_color, card_number`)
@@ -56,13 +62,7 @@ export default async function SetDetailPage({ params }: { params: Promise<{ id: 
         .order('card_number', { ascending: true }),
     ]);
 
-    if (setResult.error) throw setResult.error;
-    if (!setResult.data) throw new Error('not found');
-    if (!isViewableSetCode(setResult.data.set_code)) notFound();
-
-    const raw = setResult.data;
-    const boxMap = await fetchRecentBoxPricesBySet(supabase, [numericId]);
-    set = mapRawSet({ ...raw, prices_box: boxMap.get(numericId) ?? [] });
+    set = setDetail;
     const baseCards = (cardsResult.data || [])
       .filter(c => isDisplayableRarity(c.rarity))
       .sort((a, b) => compareCardsByRarity(

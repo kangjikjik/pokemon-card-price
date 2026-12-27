@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import type { ReactNode, KeyboardEvent } from 'react';
+import type { ReactNode } from 'react';
 import { saveScrollPosition } from '@/lib/scroll-restore';
 
 type Props = {
@@ -10,6 +10,7 @@ type Props = {
   children: ReactNode;
 };
 
+/** 행 어디를 눌러도 이동한다. 키보드·검색엔진용 링크는 행 안에 따로 둔다. */
 export function ClickableTableRow({ href, className = '', children }: Props) {
   const router = useRouter();
 
@@ -18,20 +19,10 @@ export function ClickableTableRow({ href, className = '', children }: Props) {
     router.push(href);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLTableRowElement>) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      navigate();
-    }
-  };
-
   return (
     <tr
       onClick={navigate}
-      onKeyDown={onKeyDown}
-      tabIndex={0}
-      role="link"
-      className={`cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 ${className}`}
+      className={`cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group ${className}`}
     >
       {children}
     </tr>

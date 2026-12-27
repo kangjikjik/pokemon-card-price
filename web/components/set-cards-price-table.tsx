@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { buildCardPriceMatrix, getMatrixPrice, type CardPriceMatrix } from '@/lib/price-variant';
 import { ClickableTableRow } from '@/components/clickable-table-row';
 import { CardImage, FlagJP, FlagKR, RarityBadge } from '@/components/ui';
 import { calcRepresentativePrice } from '@/lib/price-calc';
 import { formatKRW } from '@/lib/data';
+import { saveScrollPosition } from '@/lib/scroll-restore';
 
 type SetCardRow = {
   id: number | string;
@@ -73,7 +75,18 @@ function SetTableBody({ cards }: { cards: SetCardRow[] }) {
               </div>
             </td>
             <td className="p-3 sm:p-4 font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-              {card.name_kr || card.name_jp || card.name_en}
+              {/* 검색엔진이 따라갈 수 있는 링크. 카드가 많아 미리 불러오기는 끈다. */}
+              <Link
+                href={`/cards/${card.id}`}
+                prefetch={false}
+                onClick={e => {
+                  e.stopPropagation();
+                  saveScrollPosition();
+                }}
+                className="focus:outline-none focus-visible:underline"
+              >
+                {card.name_kr || card.name_jp || card.name_en}
+              </Link>
             </td>
             <td className="p-3 sm:p-4">
               <RarityBadge rarity={card.rarity} />

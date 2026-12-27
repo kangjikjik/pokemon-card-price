@@ -12,8 +12,15 @@ import { fetchRecentBoxPricesBySet } from '@/lib/fetch-recent-box-prices';
 import { SetsTabs } from '@/components/sets-tabs';
 import { ScrollFab } from '@/components/scroll-fab';
 import { PokeballIcon } from '@/components/pokeball-icon';
+import { buildPageMetadata } from '@/lib/set-detail';
 
 export const revalidate = 3600;
+
+export const metadata = buildPageMetadata({
+  title: '포켓몬 카드 박스 시세 · 확장팩별 한국판/일본판',
+  description: '포켓몬 카드 확장팩별 미개봉 박스 시세를 한국판과 일본판으로 비교하세요. 발매가와 번개장터 최근 거래 시세를 함께 보여줍니다.',
+  path: '/sets',
+});
 
 async function getSets(): Promise<SetData[]> {
   try {
