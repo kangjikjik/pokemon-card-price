@@ -9,9 +9,9 @@ import {
   fetchCardDetailById,
 } from '@/lib/card-detail';
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
-// 빌드 시 미리 만들지 않고, 처음 방문될 때 렌더링 후 1시간 캐시(ISR)한다.
+// 빌드 시 미리 만들지 않고, 처음 방문될 때 렌더링 후 6시간 캐시(ISR)한다.
 export async function generateStaticParams() {
   return [];
 }
